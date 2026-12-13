@@ -1,0 +1,62 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Category {
+  id       Int       @id @default(autoincrement())
+  name     String    @unique @db.VarChar(100)
+  products Product[]
+
+  @@map("categories")
+}
+
+model OrderStatus {
+  id     Int     @id @default(autoincrement())
+  name   String  @unique @db.VarChar(50)
+  orders Order[]
+
+  @@map("order_statuses")
+}
+
+model Product {
+  id          Int         @id @default(autoincrement())
+  name        String      @db.VarChar(255)
+  description String      @db.Text
+  unitPrice   Decimal     @map("unit_price") @db.Decimal(10, 2)
+  unitWeight  Decimal     @map("unit_weight") @db.Decimal(10, 3)
+  categoryId  Int         @map("category_id")
+  category    Category    @relation(fields: [categoryId], references: [id])
+  orderItems  OrderItem[]
+
+  @@map("products")
+}
+
+model Order {
+  id         Int         @id @default(autoincrement())
+  createdAt  DateTime    @default(now()) @map("created_at") @db.Timestamp
+  approvedAt DateTime?   @map("approved_at") @db.Timestamp
+  statusId   Int         @map("status_id")
+  status     OrderStatus @relation(fields: [statusId], references: [id])
+  username   String      @db.VarChar(100)
+  email      String      @db.VarChar(255)
+  phone      String      @db.VarChar(30)
+  items      OrderItem[]
+
+  @@map("orders")
+}
+
+model OrderItem {
+  id        Int     @id @default(autoincrement())
+  orderId   Int     @map("order_id")
+  order     Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId Int     @map("product_id")
+  product   Product @relation(fields: [productId], references: [id])
+  quantity  Int
+  unitPrice Decimal @map("unit_price") @db.Decimal(10, 2)
+
+  @@map("order_items")
+}
