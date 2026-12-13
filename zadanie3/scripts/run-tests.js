@@ -14,11 +14,37 @@ const adminUrl = new URL(sourceUrl);
 adminUrl.pathname = '/postgres';
 const testUrl = new URL(sourceUrl);
 testUrl.pathname = `/${testDatabase}`;
+const seedDemoProducts = process.argv
+  .slice(2)
+  .some((testFile) => testFile.endsWith('seo-live.test.js'));
 
 const admin = new Client({ connectionString: adminUrl.toString() });
 let adminConnected = false;
 let databaseCreated = false;
 let testExitCode = 1;
+
+function addDemoProducts() {
+  if (!seedDemoProducts) {
+    return Promise.resolve();
+  }
+
+  const child = spawn(process.execPath, ['prisma/seed-demo-products.js'], {
+    cwd: process.cwd(),
+    env: { ...process.env, DATABASE_URL: testUrl.toString() },
+    stdio: 'inherit',
+  });
+
+  return new Promise((resolve, reject) => {
+    child.once('error', reject);
+    child.once('exit', (code, signal) => {
+      if (code === 0) {
+        resolve();
+      } else {
+        reject(new Error(`Seedowanie produktów testowych nie powiodło się: ${code ?? signal}`));
+      }
+    });
+  });
+}
 
 async function runTests() {
   const testArgs = process.argv.slice(2);
@@ -64,6 +90,7 @@ try {
     await schemaClient.end();
   }
 
+  await addDemoProducts();
   testExitCode = await runTests();
 } catch (error) {
   console.error('Nie udało się przygotować lub uruchomić testowej bazy danych.');

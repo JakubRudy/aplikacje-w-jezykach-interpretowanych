@@ -12,7 +12,8 @@
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:seed": "prisma db seed",
-    "test": "node scripts/run-tests.js",
+    "db:seed:demo-products": "node prisma/seed-demo-products.js",
+    "test": "node scripts/run-tests.js tests/api.test.js",
     "test:seo:live": "node scripts/run-tests.js tests/seo-live.test.js"
   },
   "dependencies": {

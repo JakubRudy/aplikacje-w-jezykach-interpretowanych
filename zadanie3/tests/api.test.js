@@ -197,6 +197,13 @@ describe('Sklep Internetowy REST API', () => {
     assert.equal(employeeCannotPlaceCustomerOrder.status, 403);
   });
 
+  it('zwraca problem JSON dla nieznanego endpointu', async () => {
+    const result = await request('/nieznany-endpoint');
+    assert.equal(result.status, 404);
+    assert.equal(result.body.status, 404);
+    assert.equal(result.body.detail, 'Nie znaleziono endpointu.');
+  });
+
   it('loguje użytkownika i odrzuca błędne dane uwierzytelniające', async () => {
     const result = await request('/login', {
       method: 'POST',

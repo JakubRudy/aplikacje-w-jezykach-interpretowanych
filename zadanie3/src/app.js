@@ -5,7 +5,9 @@ import orderStatusRoutes from './routes/orderStatusRoutes.js';
 import orderRoutes from './routes/orderRoutes.js';
 import authRoutes from './routes/authRoutes.js';
 import initRoutes from './routes/initRoutes.js';
+import { StatusCodes } from 'http-status-codes';
 import { errorHandler } from './middlewares/errorHandler.js';
+import { sendProblem } from './utils/httpError.js';
 
 const app = express();
 
@@ -18,6 +20,10 @@ app.use('/categories', categoryRoutes);
 app.use('/products', productRoutes);
 app.use('/order-statuses', orderStatusRoutes);
 app.use('/orders', orderRoutes);
+
+app.use((req, res) => {
+  sendProblem(res, StatusCodes.NOT_FOUND, 'Nie znaleziono endpointu.');
+});
 
 app.use(errorHandler);
 
