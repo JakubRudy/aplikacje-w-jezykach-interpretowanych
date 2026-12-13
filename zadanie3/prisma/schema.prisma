@@ -1,3 +1,4 @@
+
 generator client {
   provider = "prisma-client-js"
 }
@@ -22,6 +23,27 @@ model OrderStatus {
   @@map("order_statuses")
 }
 
+model Role {
+  id    Int    @id @default(autoincrement())
+  name  String @unique @db.VarChar(50)
+  users User[]
+
+  @@map("roles")
+}
+
+model User {
+  id           Int     @id @default(autoincrement())
+  login        String  @unique @db.VarChar(100)
+  username     String  @db.VarChar(100)
+  email        String  @unique @db.VarChar(255)
+  passwordHash String  @map("password_hash") @db.VarChar(255)
+  roleId       Int     @map("role_id")
+  role         Role    @relation(fields: [roleId], references: [id])
+  orders       Order[]
+
+  @@map("users")
+}
+
 model Product {
   id          Int         @id @default(autoincrement())
   name        String      @db.VarChar(255)
@@ -44,9 +66,23 @@ model Order {
   username   String      @db.VarChar(100)
   email      String      @db.VarChar(255)
   phone      String      @db.VarChar(30)
+  userId     Int?        @map("user_id")
+  user       User?       @relation(fields: [userId], references: [id])
   items      OrderItem[]
+  opinion    Opinion?
 
   @@map("orders")
+}
+
+model Opinion {
+  id        Int      @id @default(autoincrement())
+  orderId   Int      @unique @map("order_id")
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  rating    Int
+  content   String   @db.Text
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamp
+
+  @@map("opinions")
 }
 
 model OrderItem {

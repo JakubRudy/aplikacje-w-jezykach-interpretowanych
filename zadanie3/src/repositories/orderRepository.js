@@ -26,7 +26,7 @@ export const orderRepository = {
     });
   },
 
-  createWithFrozenPrices({ username, email, phone, itemsWithQty }) {
+  createWithFrozenPrices({ username, email, phone, userId, itemsWithQty }) {
     const productIds = itemsWithQty.map((item) => item.productId);
 
     return prisma.$transaction(async (tx) => {
@@ -60,6 +60,7 @@ export const orderRepository = {
           username,
           email,
           phone,
+          userId,
           statusId: initialStatus.id,
           items: {
             create: itemsWithQty.map(({ productId, quantity }) => ({

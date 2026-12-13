@@ -85,7 +85,9 @@ fetch("https://dummyjson.com/recipes")
 
     function drawTable(recipes) {
       document.querySelector("tbody").innerHTML = "";
-      recipes.forEach(
+      recipes
+      
+      .forEach(
         (recipe) => {
           const row = document.createElement("tr");
 

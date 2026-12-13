@@ -1,6 +1,8 @@
 import { Router } from 'express';
 import { StatusCodes } from 'http-status-codes';
+import { authenticate, requireRole } from '../middlewares/auth.js';
 import { productService } from '../services/productService.js';
+import { seoDescriptionService } from '../services/seoDescriptionService.js';
 
 const router = Router();
 
@@ -22,7 +24,16 @@ router.get('/:id', async (req, res, next) => {
   }
 });
 
-router.post('/', async (req, res, next) => {
+router.post('/:id/seo-description', authenticate, requireRole('PRACOWNIK'), async (req, res, next) => {
+  try {
+    const result = await seoDescriptionService.generate(req.params.id);
+    res.status(StatusCodes.OK).json(result);
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/', authenticate, requireRole('PRACOWNIK'), async (req, res, next) => {
   try {
     const created = await productService.createProduct(req.body ?? {});
     res.status(StatusCodes.CREATED).json(created);
@@ -31,7 +42,7 @@ router.post('/', async (req, res, next) => {
   }
 });
 
-router.patch('/:id', async (req, res, next) => {
+router.patch('/:id', authenticate, requireRole('PRACOWNIK'), async (req, res, next) => {
   try {
     const updated = await productService.updateProduct(req.params.id, req.body ?? {});
     res.status(StatusCodes.OK).json(updated);

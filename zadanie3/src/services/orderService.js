@@ -39,7 +39,7 @@ function formatOrder(order) {
 }
 
 export const orderService = {
-  async getOrders(query) {
+  async getOrders(query, auth) {
     const where = {};
 
     if (query.status !== undefined) {
@@ -62,41 +62,57 @@ export const orderService = {
           'username'
         );
       }
+      if (auth.role === 'KLIENT' && query.username.trim() !== auth.username) {
+        throw new HttpError(StatusCodes.FORBIDDEN, 'Możesz przeglądać wyłącznie własne zamówienia.');
+      }
       where.username = query.username.trim();
+    }
+
+    if (auth.role === 'KLIENT') {
+      where.userId = auth.id;
     }
 
     const orders = await orderRepository.findMany(where);
     return orders.map(formatOrder);
   },
 
-  async getOrderById(rawId) {
+  async getOrderById(rawId, auth) {
     const id = parsePositiveIntId(rawId, 'id', 'zamówienia');
     const order = await orderRepository.findById(id);
 
     if (!order) {
       throw new HttpError(StatusCodes.NOT_FOUND, `Zamówienie o id ${id} nie istnieje.`);
     }
+    if (auth.role === 'KLIENT' && order.userId !== auth.id) {
+      throw new HttpError(StatusCodes.FORBIDDEN, 'Możesz przeglądać wyłącznie własne zamówienia.');
+    }
 
     return formatOrder(order);
   },
 
-  async createOrder(payload) {
-    const { username, email, phone, items } = payload;
+  async createOrder(payload, auth) {
+    const { phone, items } = payload;
 
-    if (typeof username !== 'string' || username.trim() === '' || username.trim().length > 100) {
+    if (typeof auth.username !== 'string' || auth.username.trim() === '' || auth.username.length > 100) {
       throw new HttpError(
         StatusCodes.UNPROCESSABLE_ENTITY,
-        'Nazwa użytkownika jest wymagana i może mieć maksymalnie 100 znaków.',
+        'Nazwa użytkownika konta jest niepoprawna.',
         'username'
       );
     }
 
-    if (!isValidEmail(email)) {
+    if (!isValidEmail(auth.email)) {
       throw new HttpError(
         StatusCodes.UNPROCESSABLE_ENTITY,
-        'Wymagany jest poprawny adres e-mail.',
+        'Adres e-mail konta jest niepoprawny.',
         'email'
       );
+    }
+    if (payload.username !== undefined && payload.username !== auth.username) {
+      throw new HttpError(StatusCodes.FORBIDDEN, 'Nazwa użytkownika zamówienia musi odpowiadać kontu.');
+    }
+    if (payload.email !== undefined && payload.email !== auth.email) {
+      throw new HttpError(StatusCodes.FORBIDDEN, 'E-mail zamówienia musi odpowiadać kontu.');
     }
 
     if (!isValidPhone(phone)) {
@@ -152,9 +168,10 @@ export const orderService = {
     }));
 
     const createdOrder = await orderRepository.createWithFrozenPrices({
-      username: username.trim(),
-      email: email.trim(),
+      username: auth.username.trim(),
+      email: auth.email.trim(),
       phone: phone.trim(),
+      userId: auth.id,
       itemsWithQty,
     });
 

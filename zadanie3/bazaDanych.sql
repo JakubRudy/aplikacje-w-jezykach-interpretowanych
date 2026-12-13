@@ -8,6 +8,20 @@ CREATE TABLE IF NOT EXISTS order_statuses (
     name VARCHAR(50) NOT NULL UNIQUE
 );
 
+CREATE TABLE IF NOT EXISTS roles (
+    id SERIAL PRIMARY KEY,
+    name VARCHAR(50) NOT NULL UNIQUE
+);
+
+CREATE TABLE IF NOT EXISTS users (
+    id SERIAL PRIMARY KEY,
+    login VARCHAR(100) NOT NULL UNIQUE,
+    username VARCHAR(100) NOT NULL,
+    email VARCHAR(255) NOT NULL UNIQUE,
+    password_hash VARCHAR(255) NOT NULL,
+    role_id INTEGER NOT NULL REFERENCES roles(id)
+);
+
 CREATE TABLE IF NOT EXISTS products (
     id SERIAL PRIMARY KEY,
     name VARCHAR(255) NOT NULL,
@@ -24,7 +38,19 @@ CREATE TABLE IF NOT EXISTS orders (
     status_id INTEGER NOT NULL REFERENCES order_statuses(id),
     username VARCHAR(100) NOT NULL,
     email VARCHAR(255) NOT NULL,
-    phone VARCHAR(30) NOT NULL
+    phone VARCHAR(30) NOT NULL,
+    user_id INTEGER REFERENCES users(id)
+);
+
+ALTER TABLE orders
+    ADD COLUMN IF NOT EXISTS user_id INTEGER REFERENCES users(id);
+
+CREATE TABLE IF NOT EXISTS opinions (
+    id SERIAL PRIMARY KEY,
+    order_id INTEGER NOT NULL UNIQUE REFERENCES orders(id) ON DELETE CASCADE,
+    rating INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
+    content TEXT NOT NULL CHECK (length(trim(content)) > 0),
+    created_at TIMESTAMP NOT NULL DEFAULT NOW()
 );
 
 CREATE TABLE IF NOT EXISTS order_items (
@@ -40,6 +66,11 @@ INSERT INTO categories (name) VALUES
     ('Książki'),
     ('Odzież'),
     ('Dom i ogród')
+ON CONFLICT (name) DO NOTHING;
+
+INSERT INTO roles (name) VALUES
+    ('KLIENT'),
+    ('PRACOWNIK')
 ON CONFLICT (name) DO NOTHING;
 
 INSERT INTO order_statuses (name) VALUES

@@ -16,17 +16,21 @@ function formatProduct(product) {
   };
 }
 
-function validateProductFields({ name, description, unit_price, unit_weight, category_id }) {
-  if (typeof name !== 'string' || name.trim() === '') {
-    throw new HttpError(StatusCodes.UNPROCESSABLE_ENTITY, 'Nazwa produktu nie może być pusta.', 'name');
+export function normalizeProductInput({ name, description, unit_price, unit_weight, category_id }) {
+  if (typeof name !== 'string' || name.trim() === '' || name.trim().length > 255) {
+    throw new HttpError(
+      StatusCodes.UNPROCESSABLE_ENTITY,
+      'Nazwa produktu jest wymagana i może mieć maksymalnie 255 znaków.',
+      'name'
+    );
   }
   if (typeof description !== 'string' || description.trim() === '') {
     throw new HttpError(StatusCodes.UNPROCESSABLE_ENTITY, 'Opis produktu nie może być pusty.', 'description');
   }
-  if (typeof unit_price !== 'number' || Number.isNaN(unit_price) || unit_price <= 0) {
+  if (typeof unit_price !== 'number' || !Number.isFinite(unit_price) || unit_price <= 0 || unit_price >= 100000000) {
     throw new HttpError(StatusCodes.UNPROCESSABLE_ENTITY, 'Cena produktu musi być większa od zera.', 'unit_price');
   }
-  if (typeof unit_weight !== 'number' || Number.isNaN(unit_weight) || unit_weight <= 0) {
+  if (typeof unit_weight !== 'number' || !Number.isFinite(unit_weight) || unit_weight <= 0 || unit_weight >= 10000000) {
     throw new HttpError(StatusCodes.UNPROCESSABLE_ENTITY, 'Waga produktu musi być większa od zera.', 'unit_weight');
   }
   if (!Number.isInteger(category_id) || category_id <= 0) {
@@ -36,6 +40,13 @@ function validateProductFields({ name, description, unit_price, unit_weight, cat
       'category_id'
     );
   }
+  return {
+    name: name.trim(),
+    description: description.trim(),
+    unitPrice: unit_price,
+    unitWeight: unit_weight,
+    categoryId: category_id,
+  };
 }
 
 export const productService = {
@@ -56,26 +67,18 @@ export const productService = {
   },
 
   async createProduct(payload) {
-    const { name, description, unit_price, unit_weight, category_id } = payload;
+    const data = normalizeProductInput(payload);
 
-    validateProductFields({ name, description, unit_price, unit_weight, category_id });
-
-    const category = await categoryRepository.findById(category_id);
+    const category = await categoryRepository.findById(data.categoryId);
     if (!category) {
       throw new HttpError(
         StatusCodes.UNPROCESSABLE_ENTITY,
-        `Kategoria o id ${category_id} nie istnieje.`,
+        `Kategoria o id ${data.categoryId} nie istnieje.`,
         'category_id'
       );
     }
 
-    const created = await productRepository.create({
-      name: name.trim(),
-      description: description.trim(),
-      unitPrice: unit_price,
-      unitWeight: unit_weight,
-      categoryId: category_id,
-    });
+    const created = await productRepository.create(data);
 
     return formatProduct(created);
   },
@@ -96,26 +99,20 @@ export const productService = {
       category_id: payload.category_id !== undefined ? payload.category_id : current.categoryId,
     };
 
-    validateProductFields(merged);
+    const data = normalizeProductInput(merged);
 
     if (payload.category_id !== undefined) {
-      const category = await categoryRepository.findById(merged.category_id);
+      const category = await categoryRepository.findById(data.categoryId);
       if (!category) {
         throw new HttpError(
           StatusCodes.UNPROCESSABLE_ENTITY,
-          `Kategoria o id ${merged.category_id} nie istnieje.`,
+          `Kategoria o id ${data.categoryId} nie istnieje.`,
           'category_id'
         );
       }
     }
 
-    const updated = await productRepository.update(id, {
-      name: merged.name.trim(),
-      description: merged.description.trim(),
-      unitPrice: merged.unit_price,
-      unitWeight: merged.unit_weight,
-      categoryId: merged.category_id,
-    });
+    const updated = await productRepository.update(id, data);
 
     return formatProduct(updated);
   },
